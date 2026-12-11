@@ -52,7 +52,12 @@ polisci/
                  and compilation)
   prompts/       prompts for subagents (critical appraisal)
   app/           local GUI (python polisci/app/server.py, http://localhost:8765)
+  skill/         polisci-review skill: runbook for running a review round (linked from
+                 .claude/skills/polisci-review)
 ```
+
+To run a review round, use the `polisci-review` skill rather than rereading `docs/`. When a round
+shows that the runbook is wrong or incomplete, fix the skill.
 
 Add new top-level folders under `polisci/` to this list as they are created (skill, app, etc.).
 
