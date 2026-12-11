@@ -86,24 +86,27 @@ material. Write `$R/queries.txt`: the question plus one paragraph per strand, bl
 
 ### 2. Pool 1: sources the project already has *(untested)*
 
-Deepen and re-analyse only. Candidates are every source any earlier round screened, including its
-excludes and defers (the `*_screening.jsonl` and `screen_v2.jsonl` of earlier rounds, joined with
-their candidate files for title and abstract). Before screening, drop ones that clearly cannot
-match (an embedding rank against `queries.txt` like pool 2 is the cheap way). Screen the rest:
+Deepen and re-analyse only. Candidates are the non-library sources earlier rounds screened,
+including excludes and defers (their pool 3 and 4 `*_screening.jsonl`, plus `screen_v2.jsonl` in R0
+of satellite-conflict-detection, joined with the candidate files for title and abstract; keep the
+old decision as `r0_decision`). Library items are left to pool 2, which ranks the whole library
+anyway. Write them to `$R/pool1_all.jsonl`, embed any missing ones into
+`_library/openalex_embeddings.jsonl` (`embed_library.py index`), rank against `queries.txt`, and
+screen the top 300 plus lower-ranked items that match the focus's key terms (R1: 830 candidates,
+310 screened):
 
 ```bash
-cd $S && uv run --with google-genai python screen_abstracts.py $R/pool1_candidates.jsonl $R/protocol.md $R/pool1_screening.jsonl
+cd $S && uv run --with google-genai python screen_abstracts.py $R/pool1_to_screen.jsonl $R/protocol.md $R/pool1_screening.jsonl
 ```
 
 ### 3. Pool 2: the Zotero library
 
-Export the library to `$R/pool2_library.jsonl` (fields in references/files.md; citekeys are the
-Better BibTeX keys; `in_vault` = `~/obsidian/phd/readings/<citekey>.md` exists). No export script
-exists yet: R0 used Zotero's data directly. Write `polisci/scripts/export_library.py` the first
-time you need it, rather than inline code. Then update the shared embedding index and rank:
+Export the library (reads `~/Zotero/zotero.sqlite` read-only; Zotero need not run), update the
+shared embedding index and rank:
 
 ```bash
 cd $S
+python3 export_library.py $R/pool2_library.jsonl
 uv run --with google-genai --with numpy python embed_library.py index $R/pool2_library.jsonl ~/research/lit-reviews/_library/embeddings.jsonl
 uv run --with google-genai --with numpy python embed_library.py rank $R/pool2_library.jsonl ~/research/lit-reviews/_library/embeddings.jsonl $R/queries.txt $R/pool2_ranking.jsonl
 ```

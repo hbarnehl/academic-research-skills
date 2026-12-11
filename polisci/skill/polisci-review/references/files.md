@@ -19,8 +19,8 @@ Formats as R0 of `satellite-conflict-detection` wrote them (2026-11). The GUI
 |---|---|---|
 | `protocol.md` **GUI** | 1 | Question, strands, inclusion, exclusion, deferred topics, changes. GUI shows the first paragraph under `## Question` as the project question (from `r0`). |
 | `queries.txt` | 1 | Question plus one paragraph per strand, blank-line separated. Input to embedding ranks. |
-| `pool1_candidates.jsonl`, `pool1_screening.jsonl` | 2 | *(Not used yet.)* Earlier rounds' sources re-screened. |
-| `pool2_library.jsonl` | 3 | Zotero export, one item per line: `zotero_key`, `citekey`, `type`, `title`, `year`, `authors` (surnames), `doi`, `abstract`, `in_vault`. |
+| `pool1_all.jsonl`, `pool1_ranking.jsonl`, `pool1_to_screen.jsonl`, `pool1_screening.jsonl` | 2 | Earlier rounds' non-library sources (pool 3 fields plus `r0_decision`, `r0_defer_to`), their rank against `queries.txt`, the part sent to screening, screening output. |
+| `pool2_library.jsonl` | 3 | Zotero export, one item per line: `id` (= citekey), `zotero_key`, `citekey`, `type`, `title`, `year`, `authors` (surnames), `doi`, `abstract`, `in_vault`, `pdf` (from `export_library.py`; R0's export had no `id` or `pdf`). |
 | `pool2_ranking.jsonl` | 3 | `id`, `rank`, `score`, `best_query` (index of the closest paragraph in `queries.txt`). |
 | `pool2_screening.jsonl` | 3 | Screening output (below). |
 | `seeds.jsonl` → `seeds_resolved.jsonl` | 4 | Seeds (`id`, `doi`, `title`, `year`) and their OpenAlex match (`resolved`, `openalex`, metadata, `abstract`). |
