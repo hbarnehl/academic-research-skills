@@ -6,7 +6,7 @@ Descriptions rest on abstracts only, which the output says.
 
 Usage:
     uv run --with google-genai --with numpy --with scikit-learn python cluster_map.py \
-        CORPUS OUT_JSON --index INDEX [INDEX ...] [--k 10] [--scan]
+        CORPUS OUT_JSON --index INDEX [INDEX ...] [--k 10] [--scan] [--topic TEXT]
 
 --scan prints silhouette scores for k = 5..15 and exits, to help choose k.
 """
@@ -22,8 +22,9 @@ from sklearn.metrics import silhouette_score
 
 from screen_abstracts import MODEL, load_api_key
 
+TOPIC = "remote sensing of armed conflict and on conflict event data and its biases"
 PROMPT = """Below are the most central papers (title and abstract opening) of one cluster in a
-literature review on remote sensing of armed conflict and on conflict event data and its biases.
+literature review on {topic}.
 
 Return JSON: {{"name": short cluster name (max 8 words),
 "description": 2-3 sentences on what these papers study and how, based only on what is below}}
@@ -39,6 +40,7 @@ def main() -> None:
     ap.add_argument("--index", nargs="+", required=True)
     ap.add_argument("--k", type=int, default=10)
     ap.add_argument("--scan", action="store_true")
+    ap.add_argument("--topic", default=TOPIC, help="what the review is about, for cluster naming")
     args = ap.parse_args()
 
     corpus = [json.loads(line) for line in open(args.corpus)]
@@ -67,7 +69,7 @@ def main() -> None:
         papers = "\n".join(f"- {m['title']} ({m['year']}): {(m.get('abstract') or '')[:300]}"
                            for m in members[:15])
         resp = client.models.generate_content(
-            model=MODEL, contents=PROMPT.format(papers=papers),
+            model=MODEL, contents=PROMPT.format(topic=args.topic, papers=papers),
             config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0))
         label = json.loads(resp.text)
         clusters.append({"cluster": k, "name": label["name"], "description": label["description"],

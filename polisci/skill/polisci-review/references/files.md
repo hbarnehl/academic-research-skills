@@ -66,3 +66,13 @@ Annotations in `corpus_annotated.json`:
 - `~/obsidian/phd/notes/claude report on <topic>.md`: hub. Must contain `lit-reviews/<slug>` so the
   GUI finds it.
 - `~/obsidian/phd/notes/claude report on <topic> - chapter N <focus>.md`: one note per round.
+
+## Added in R1
+
+- `pool3_new.jsonl`: pool 3 candidates not already screened in pool 1 (what is ranked and screened).
+- `protocol_second_pass.md`, `maybe_to_rescreen.jsonl`, `rescreen.jsonl`: second screening pass over
+  the maybes; `build_corpus.py build` applies `rescreen.jsonl`. Corpus rows it decided carry
+  `rescreened: true`.
+- `core_proposal.json` rows carry `group` (how the list is shown to the user) and `strand`.
+- The GUI reads `clusters.json` only from `r0` (the Rounds screen shows R0's clusters for every
+  round); per-round clusters are a GUI change still to make.

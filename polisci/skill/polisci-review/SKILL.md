@@ -126,11 +126,16 @@ uv run python chase_citations.py resolve $R/seeds.jsonl $R/seeds_resolved.jsonl
 uv run python chase_citations.py chase $R/seeds_resolved.jsonl $R/pool2_library.jsonl $R/pool3_candidates.jsonl
 ```
 
-This yields thousands of candidates. Rank them: first by `n_seeds` (works linked to 3+ seeds), then
-by embedding similarity (`embed_library.py rank` with `_library/openalex_embeddings.jsonl` as the
-index). Screen in blocks of about 50 from the top (`pool3_to_screen.jsonl` →
-`pool3_screening.jsonl`), and stop when a block yields few includes. Record in `map.md` where you
-stopped and the include rate of the last block (R0 stopped with the tail not exhausted).
+Run it in tmux (`tmux new -d -s chase "...; tmux wait-for -S chase-done"`, then wait with
+`tmux wait-for chase-done` as a background command); R1's 41 seeds took about 15 minutes.
+This yields thousands of candidates. Drop those pool 1 already screened (`pool3_new.jsonl`),
+embed them into `_library/openalex_embeddings.jsonl` and rank. Screen everything with
+`n_seeds >= 3` plus the top 200 by similarity, then further blocks of 50 to 100, and stop when a
+block of 50 yields one or two includes (R1: stopped at rank 600). Record in `map.md` where you
+stopped and the include rate of the last blocks.
+
+Never pipe a long-running script into `head`: it kills the script when `head` exits (an
+embedding run was cut short this way). Redirect to a log file instead.
 
 ### 5. Pool 4: keyword search for gaps
 
@@ -141,21 +146,28 @@ comment headings in `$R/pool4_queries.txt`, then:
 cd $S && uv run python keyword_search.py $R/pool4_queries.txt $R/pool4_candidates.jsonl --seen $R/pool2_library.jsonl $R/pool3_candidates.jsonl
 ```
 
-Screen into `$R/pool4_screening.jsonl`.
+Screen into `$R/pool4_screening.jsonl`. OpenAlex's title-and-abstract search needs every term,
+so specific queries ("Sentinel-1 Darfur village destruction") often return 0. Keep the zeros (they
+document the gap) and add two- or three-term variants ("radar Darfur").
 
 ### 6. Corpus and map
 
-Join all includes and maybes into `$R/corpus.jsonl` (one row per source, with `pool`, `decision`,
-`strand`, `reason`, `read`), de-duplicated by DOI and citekey. Then cluster and name the clusters:
+Merge the pools: `python3 build_corpus.py build $R` writes `$R/corpus.jsonl` and prints the
+funnel. Gemini marks many candidates `maybe` (R1: 257 of 359, mostly "building stock not stated").
+If maybes are more than about a third of the corpus, write `$R/protocol_second_pass.md` (the
+protocol plus explicit rules that turn the usual maybe reasons into decisions), screen the maybes
+with it into `$R/rescreen.jsonl`, check what it excluded on the focus's key terms, and rebuild
+(`build_corpus.py build` applies `rescreen.jsonl`). Record the rules under "Changes". Then
+cluster, name the clusters, and annotate:
 
 ```bash
 cd $S
-uv run --with google-genai --with numpy --with scikit-learn python cluster_map.py $R/corpus.jsonl $R/clusters.json --index ~/research/lit-reviews/_library/embeddings.jsonl ~/research/lit-reviews/_library/openalex_embeddings.jsonl --scan
+uv run --with google-genai --with numpy --with scikit-learn python cluster_map.py $R/corpus.jsonl $R/clusters.json --index ~/research/lit-reviews/_library/embeddings.jsonl ~/research/lit-reviews/_library/openalex_embeddings.jsonl --topic "<what the round is about>" --scan
 # pick k from the silhouette scores, then rerun without --scan and with --k
+python3 build_corpus.py annotate $R
 ```
 
-Write `$R/corpus_annotated.json` (corpus plus `links`, `is_bridge`, `is_review`, `cluster`) and
-`$R/map.md`: funnel table per pool, clusters with descriptions and most-linked papers, gaps. State
+Set `is_bridge` by hand if the round has a bridging category. Write `$R/map.md`: funnel table per pool, clusters with descriptions and most-linked papers, gaps. State
 at the top that the map rests on titles and abstracts only. A deepening round on a small corpus
 can skip clustering and group by sub-question instead.
 
