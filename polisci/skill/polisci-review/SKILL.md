@@ -261,6 +261,10 @@ text that changes.
 ### 11. Close the round
 
 - Add the round's outcome and anything that deviated from this runbook to `protocol.md` "Changes".
-- Check the GUI shows the round (sources, map, chapter).
+- Set `read: "full_text"` in `corpus_annotated.json` for every paper read in full (match by DOI or
+  title; include papers from earlier rounds that got reading notes). `build_corpus.py` only knows
+  `abstract` and `title`.
+- Check the GUI shows the round (sources, map, chapter). Its project-level full-text count reads
+  only `rounds/r0` (`app/server.py`, `n_full_text`).
 - If a step of this runbook was wrong or missing, fix this skill and commit it in the repo.
 - Append to `WORKLOG.md` in the repo (what was done, what is next, anything waiting on the user).
