@@ -210,6 +210,13 @@ Lessons from R1 (2026-12):
 - **Never summarise into a note that holds the user's own notes.** `read_paper.py` replaces the
   whole notes block. If the block has more than the empty Connections / Key takeaways template, copy
   the note to `$R/appraisal/note_copies/` and run `read_paper.py` on the copy.
+- **A PDF added after the vault import is not linked in the note.** `read_paper.py` then fails
+  with "No [**PDF**](file://...) link found". The note's `> [!info]- Info` line ends with an empty
+  slot (`| `) after the DOI; append `[**PDF**](file:///<path with spaces as %20>)`, taking the path
+  from `extract_pages.pdf_paths` via the paper's `zotero_key`. Check the title on page 1 of each
+  newly attached PDF first (Zotero's "Find Available PDF" can attach the wrong file).
+- When PDFs arrive after the chapter is written, run steps 8 to 10 for them only, revise the
+  abstract-based statements, and log the revision in `protocol.md`; keep the chapter's other text.
 - The Zotero database keeps new items in `zotero.sqlite-wal` until Zotero checkpoints;
   `export_library.py` and `extract_pages.py` read a copy with the log, so they see them.
 
@@ -264,7 +271,7 @@ text that changes.
 - Set `read: "full_text"` in `corpus_annotated.json` for every paper read in full (match by DOI or
   title; include papers from earlier rounds that got reading notes). `build_corpus.py` only knows
   `abstract` and `title`.
-- Check the GUI shows the round (sources, map, chapter). Its project-level full-text count reads
-  only `rounds/r0` (`app/server.py`, `n_full_text`).
+- Check the GUI shows the round (sources, map, chapter). Its project-level counts are distinct
+  sources and distinct full-text reads (appraised, or `read: "full_text"`) across all rounds.
 - If a step of this runbook was wrong or missing, fix this skill and commit it in the repo.
 - Append to `WORKLOG.md` in the repo (what was done, what is next, anything waiting on the user).

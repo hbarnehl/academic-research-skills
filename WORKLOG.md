@@ -10,3 +10,8 @@
 - New scripts: `extract_pages.py`, reading-notes prompt; `export_library.py` reads Zotero's WAL. Skill updated with fetch, summary, appraisal and chapter-check lessons.
 - Waiting on the user: 19 core PDFs (8 MDPI blocked for automation, the rest need the UCSD VPN or Zotero "Find Available PDF"); once in, read them in full and revise the abstract-based parts of Chapter 2.
 - Next: close R1 (check the GUI shows the round); candidate R2 on optical detection of village burning.
+
+## 2026-12-14 (later): R1 SAR, full texts added
+- GUI: project counts (sources, full-text reads) now span all rounds; citekeys of chased sources come from core.json.
+- The user added 13 of the 19 missing PDFs in Zotero; summarised, appraised and read them (reading notes), resent three subagents to pages they skipped; all 571 quotes verified. Chapter 2 revised from full text (main changes: resolution figures, Rakhine accuracy scope, three field-validated disaster studies, burned-out buildings). Now 26 full text, 6 abstract-only.
+- Next: the 6 papers without PDFs (Tapete, Matsuoka, Hoffmann, Miura, Braun 2022, Currie & Reinke) if the user finds them; optional round on optical detection of village burning. GUI left running in tmux session `litgui`.

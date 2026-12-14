@@ -53,10 +53,12 @@ def project_counts(project: Path) -> tuple[int, int]:
     """
     ids, full = set(), set()
     for rdir in sorted((project / "rounds").glob("*/")):
+        # Sources found by citation chasing get their citekey only in core.json.
+        citekeys = {c["id"]: c.get("citekey") for c in read_json(rdir / "core.json", [])}
         for s in read_json(rdir / "corpus_annotated.json", []):
             ids.add(s["id"])
             if s.get("read") == "full_text":
-                full.add(s.get("citekey") or s["id"])
+                full.add(s.get("citekey") or citekeys.get(s["id"]) or s["id"])
         full.update(read_json(rdir / "appraisal" / "appraisals.json", {}))
     return len(ids), len(full)
 
