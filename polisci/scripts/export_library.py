@@ -1,6 +1,7 @@
 """Export the Zotero library to JSONL for a review round (pool 2).
 
-Reads zotero.sqlite read-only (immutable mode, so Zotero may be running or not), one line per
+Reads a copy of zotero.sqlite and its write-ahead log (so items Zotero added since its last
+checkpoint are included, and Zotero may be running), one line per
 regular item (no notes, attachments or deleted items):
 `id` (= citekey), `zotero_key`, `citekey`, `type`, `title`, `year`, `authors` (surnames),
 `doi`, `abstract`, `in_vault` (a literature note `readings/<citekey>.md` exists), `pdf` (has a PDF
@@ -13,7 +14,9 @@ Usage:
 import argparse
 import json
 import re
+import shutil
 import sqlite3
+import tempfile
 from pathlib import Path
 
 ITEMS = """
@@ -46,7 +49,11 @@ def main() -> None:
 
     db = Path(args.zotero).expanduser()
     readings = Path(args.vault).expanduser() / "readings"
-    con = sqlite3.connect(f"file:{db}?immutable=1", uri=True)
+    tmp = Path(tempfile.mkdtemp())
+    for suffix in ("", "-wal"):
+        if Path(f"{db}{suffix}").exists():
+            shutil.copy2(f"{db}{suffix}", tmp / f"zotero.sqlite{suffix}")
+    con = sqlite3.connect(tmp / "zotero.sqlite")
 
     fields: dict[int, dict] = {}
     for item_id, name, value in con.execute(FIELDS):
@@ -74,6 +81,8 @@ def main() -> None:
                 "pdf": item_id in with_pdf,
             }) + "\n")
             written += 1
+    con.close()
+    shutil.rmtree(tmp)
     print(f"{written} items written, {skipped} without citation key skipped")
 
 
