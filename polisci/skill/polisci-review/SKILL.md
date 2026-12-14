@@ -250,6 +250,11 @@ argument, a `[!info] Basis of this chapter` callout (what rests on abstracts, wh
 counts), then sections of short claims with linked citations and pages. A later chapter assumes
 the earlier ones and refers back ("as in Chapter 1") instead of repeating them.
 
+Before closing, check the chapter mechanically: every quoted phrase must occur in a paper text or
+abstract (use `norm` from `check_quotes.py`), and every `[[link]]` must resolve to a vault note. A
+paraphrase in quotation marks is the usual failure. Mark statements that rest on abstracts
+*(abstract)*, and give the full-text and abstract-only counts from `core.json`, not from memory.
+
 Update the hub: add the chapter to `## Chapters` with a one-line gist. The hub is the only existing
 text that changes.
 
