@@ -193,7 +193,25 @@ Per paper (details in `polisci/docs/obsidian-integration.md`, "Full-text stage")
    `=== PDF page N ===` line before each page. `paper-reader/scripts/find_pdf_path.py` finds the PDF
    for a note.
 
-Set `zotero` and `pdf` in `core.json`. List papers that could not be obtained in `map.md`.
+Set `zotero`, `pdf` and `zotero_key` in `core.json` (re-run `export_library.py` and match by DOI).
+List papers that could not be obtained in `map.md`. `extract_pages.py $R/core.json
+$R/appraisal/text` writes the page texts for every paper with a local PDF.
+
+Lessons from R1 (2026-12):
+- **Add first, then fetch.** Write the missing papers as a text reference list and run
+  `refs-fetch list.txt` with Zotero open; all matched by DOI. Then look up open-access PDF links in
+  OpenAlex (`locations[].pdf_url`), download each into its own folder, check the title on page 1,
+  and `refs-attach FILE --doi DOI`. That got 7 of 26; MDPI blocks both scripts and the automated
+  browser, so its papers need Zotero's "Find Available PDF" or the user.
+- **Chrome must be on the machine where the review runs.** Before the Chrome ladder, check that
+  Google Chrome runs on this host (`pgrep -f /opt/google/chrome`); otherwise downloads land on
+  another machine and `refs-grab` finds nothing. Also check the UCSD VPN is up (no VPN interface
+  means subscription pages show "Get Access").
+- **Never summarise into a note that holds the user's own notes.** `read_paper.py` replaces the
+  whole notes block. If the block has more than the empty Connections / Key takeaways template, copy
+  the note to `$R/appraisal/note_copies/` and run `read_paper.py` on the copy.
+- The Zotero database keeps new items in `zotero.sqlite-wal` until Zotero checkpoints;
+  `export_library.py` and `extract_pages.py` read a copy with the log, so they see them.
 
 ### 9. Appraisal (and focused reading notes)
 
@@ -209,11 +227,18 @@ python compile_appraisals.py $R/appraisal/out $R/core.json $R/appraisal/appraisa
 
 Fix every quote the checker cannot find (look it up in the text; never keep an unverified quote).
 
-**Deepen rounds** *(untested)*: also write focused reading notes per paper,
-`$R/reading-notes/<citekey>.md`: what the paper says about the round's focus, with verbatim quotes
-and pages, how it measures or handles the focus, and focus-relevant weaknesses. Same subagent
-pattern; write the prompt to `polisci/prompts/` the first time. Run `check_quotes.py` on that folder
-too. Papers appraised in an earlier round get reading notes only.
+**Deepen rounds**: one subagent per paper writes both the appraisal and focused reading notes
+(`polisci/prompts/reading_notes.md`) from the same reads. Put the review question and the focus
+points (the notes' `##` headings) in `$R/focus.md`; the subagent prompt names the three prompt
+files, SUMMARY, TEXT and both output paths. Papers appraised in an earlier round get reading notes
+only, from that round's summary and text. Run `check_quotes.py $R/reading-notes $R/appraisal/text`
+too (notes use the same `**Evidence**:` line). Papers from an earlier round have their text in that
+round's folder: symlink all texts into one scratch folder for the check.
+
+**Check what each subagent read.** Subagents report the pages they skipped; they sometimes skip
+the core of a long paper (R1: a review's whole methods section). List the headings on the skipped
+pages, and send the subagent back (SendMessage resumes it with its context) when they bear on the
+focus points. References, author contributions and acknowledgements may stay unread.
 
 ### 10. Chapter
 
