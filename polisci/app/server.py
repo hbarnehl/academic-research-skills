@@ -45,6 +45,22 @@ def rounds(project: Path) -> list[dict]:
     return out
 
 
+def project_counts(project: Path) -> tuple[int, int]:
+    """Distinct sources and distinct full-text reads across all rounds.
+
+    A paper counts as read in full if any round appraised it or marked it read: "full_text"
+    (deepening rounds mark papers that got reading notes but no new appraisal).
+    """
+    ids, full = set(), set()
+    for rdir in sorted((project / "rounds").glob("*/")):
+        for s in read_json(rdir / "corpus_annotated.json", []):
+            ids.add(s["id"])
+            if s.get("read") == "full_text":
+                full.add(s.get("citekey") or s["id"])
+        full.update(read_json(rdir / "appraisal" / "appraisals.json", {}))
+    return len(ids), len(full)
+
+
 def sources(project: Path, round_id: str) -> list[dict]:
     """Corpus of one round, joined with the core list and the appraisals."""
     rdir = project / "rounds" / round_id
@@ -59,7 +75,8 @@ def sources(project: Path, round_id: str) -> list[dict]:
         s["core"] = c is not None
         s["core_why"] = c.get("why") if c else None
         s["in_vault"] = bool(c and c.get("in_vault")) or s.get("in_vault", False)
-        s["text_status"] = "full_text" if a else ("abstract" if s.get("abstract") else "title")
+        full = a or s.get("read") == "full_text"
+        s["text_status"] = "full_text" if full else ("abstract" if s.get("abstract") else "title")
         if a:
             s["appraisal"] = {k: v for k, v in a.items() if k not in ("citekey", "title", "year", "cluster")}
             md = rdir / "appraisal" / "out" / f"{s['citekey']}.md"
@@ -107,13 +124,13 @@ class Handler(SimpleHTTPRequestHandler):
             for p in sorted(self.root.glob("*/rounds")):
                 proj = p.parent
                 rs = rounds(proj)
-                corpus = read_json(proj / "rounds" / "r0" / "corpus_annotated.json", [])
+                n_sources, n_full_text = project_counts(proj)
                 out.append({
                     "slug": proj.name,
                     "question": question(proj),
                     "rounds": [r["id"] for r in rs],
-                    "n_sources": len(corpus),
-                    "n_full_text": len(read_json(proj / "rounds" / "r0" / "appraisal" / "appraisals.json", {})),
+                    "n_sources": n_sources,
+                    "n_full_text": n_full_text,
                     "updated": datetime.fromtimestamp(max(f.stat().st_mtime for f in proj.rglob("*") if f.is_file())).strftime("%Y-%m-%d"),
                 })
             return self.send_json(out)
